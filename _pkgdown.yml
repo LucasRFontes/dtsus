@@ -1,3 +1,4 @@
+
 url: https://lucasrfontes.github.io/dtsus/
 
 template:
@@ -15,6 +16,10 @@ template:
       <link rel="preconnect" href="https://fonts.googleapis.com">
       <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
       <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+      <!-- GoatCounter Analytics -->
+      <script data-goatcounter="https://dtsus.goatcounter.com/count"
+              async src="https://gc.zgo.at/count.js"></script>
 
 navbar:
   structure:
