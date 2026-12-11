@@ -1,0 +1,288 @@
+
+name: Traffic monitor
+
+on:
+  schedule:
+    - cron: '23 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dtsus-traffic-monitor
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Collect GitHub metrics
+        env:
+          GH_TOKEN: ${{ secrets.DTSUS_TRAFFIC_TOKEN }}
+          WRITE_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          import json
+          import datetime
+          import base64
+          import urllib.request
+          import urllib.error
+          import csv
+          import io
+
+          repo = os.environ["REPO"]
+          token = os.environ["GH_TOKEN"]
+          write_token = os.environ["WRITE_TOKEN"]
+          branch = "traffic-history"
+
+          today = datetime.datetime.now(
+              datetime.timezone.utc
+          ).date().isoformat()
+
+          root = "https://api.github.com/repos/" + repo
+
+          def api(path, auth, method="GET", payload=None):
+              req = urllib.request.Request(
+                  root + path,
+                  method=method,
+                  data=None if payload is None else
+                      json.dumps(payload).encode(),
+                  headers={
+                      "Authorization": "Bearer " + auth,
+                      "Accept": "application/vnd.github+json",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                      "Content-Type": "application/json"
+                  }
+              )
+              with urllib.request.urlopen(req, timeout=60) as response:
+                  return json.load(response)
+
+          if not token:
+              raise RuntimeError("DTSUS_TRAFFIC_TOKEN missing")
+
+          # Collect metrics
+          clones = api("/traffic/clones", token)
+          views = api("/traffic/views", token)
+          paths = api("/traffic/popular/paths", token)
+          referrers = api("/traffic/popular/referrers", token)
+          metadata = api("", token)
+
+          releases = []
+          page = 1
+
+          while True:
+              batch = api(
+                  "/releases?per_page=100&page=" + str(page),
+                  token
+              )
+              releases.extend([
+                  {
+                      "tag": r["tag_name"],
+                      "assets": [
+                          {
+                              "name": a["name"],
+                              "downloads": a["download_count"]
+                          }
+                          for a in r["assets"]
+                      ]
+                  }
+                  for r in batch
+              ])
+              if len(batch) < 100:
+                  break
+              page += 1
+
+          snapshot = {
+              "collected_at_utc": datetime.datetime.now(
+                  datetime.timezone.utc
+              ).isoformat(),
+              "clones": clones,
+              "views": views,
+              "popular_paths": paths,
+              "referrers": referrers,
+              "repository": {
+                  k: metadata[k] for k in (
+                      "stargazers_count",
+                      "forks_count",
+                      "subscribers_count",
+                      "open_issues_count"
+                  )
+              },
+              "releases": releases
+          }
+
+          # Create independent analytics branch
+          try:
+              ref = api(
+                  "/git/ref/heads/" + branch,
+                  write_token
+              )
+          except urllib.error.HTTPError as e:
+              if e.code != 404:
+                  raise
+
+              initial = api(
+                  "/git/trees", write_token, "POST",
+                  {"tree": [{
+                      "path": "README.md",
+                      "mode": "100644",
+                      "type": "blob",
+                      "content": "# dtsus traffic history\n"
+                  }]}
+              )
+
+              commit = api(
+                  "/git/commits", write_token, "POST",
+                  {
+                      "message": "Initialize traffic history",
+                      "tree": initial["sha"],
+                      "parents": []
+                  }
+              )
+
+              ref = api(
+                  "/git/refs", write_token, "POST",
+                  {
+                      "ref": "refs/heads/" + branch,
+                      "sha": commit["sha"]
+                  }
+              )
+
+          parent = ref["object"]["sha"]
+
+          tree = api(
+              "/git/commits/" + parent,
+              write_token
+          )["tree"]["sha"]
+
+          # Read existing historical records
+          def read_csv(path):
+              try:
+                  obj = api(
+                      "/contents/" + path + "?ref=" + branch,
+                      write_token
+                  )
+                  content = base64.b64decode(
+                      obj["content"]
+                  ).decode()
+                  return list(csv.DictReader(io.StringIO(content)))
+
+              except urllib.error.HTTPError as e:
+                  if e.code == 404:
+                      return []
+                  raise
+
+          def csv_text(rows, fields):
+              output = io.StringIO()
+              writer = csv.DictWriter(
+                  output, fieldnames=fields
+              )
+              writer.writeheader()
+              writer.writerows(rows)
+              return output.getvalue()
+
+          fields = [
+              "date_utc",
+              "clones",
+              "unique_cloners",
+              "views",
+              "unique_visitors"
+          ]
+
+          history = {
+              r["date_utc"]: r
+              for r in read_csv("traffic_daily.csv")
+          }
+
+          # Update rolling window without duplicate dates
+          for key, data, count, unique in [
+              ("clones", clones, "clones", "unique_cloners"),
+              ("views", views, "views", "unique_visitors")
+          ]:
+              for item in data[key]:
+                  date = item["timestamp"][:10]
+                  row = history.setdefault(
+                      date, dict.fromkeys(fields, "")
+                  )
+                  row.update({
+                      "date_utc": date,
+                      count: item["count"],
+                      unique: item["uniques"]
+                  })
+
+          repo_fields = [
+              "date_utc",
+              "stargazers_count",
+              "forks_count",
+              "subscribers_count",
+              "open_issues_count"
+          ]
+
+          repo_history = {
+              r["date_utc"]: r
+              for r in read_csv("repository_daily.csv")
+          }
+
+          repo_history[today] = {
+              "date_utc": today,
+              **snapshot["repository"]
+          }
+
+          files = {
+              "traffic_daily.csv": csv_text(
+                  [history[k] for k in sorted(history)],
+                  fields
+              ),
+              "repository_daily.csv": csv_text(
+                  [repo_history[k] for k in sorted(repo_history)],
+                  repo_fields
+              ),
+              "snapshots/" + today + ".json": json.dumps(
+                  snapshot, indent=2, ensure_ascii=False
+              )
+          }
+
+          # Save all metrics in a single commit
+          newtree = api(
+              "/git/trees", write_token, "POST",
+              {
+                  "base_tree": tree,
+                  "tree": [
+                      {
+                          "path": path,
+                          "mode": "100644",
+                          "type": "blob",
+                          "content": content
+                      }
+                      for path, content in files.items()
+                  ]
+              }
+          )
+
+          commit = api(
+              "/git/commits", write_token, "POST",
+              {
+                  "message": "Traffic snapshot " + today,
+                  "tree": newtree["sha"],
+                  "parents": [parent]
+              }
+          )
+
+          api(
+              "/git/refs/heads/" + branch,
+              write_token,
+              "PATCH",
+              {
+                  "sha": commit["sha"],
+                  "force": False
+              }
+          )
+
+          print("Metrics successfully saved:", today)
+          PY
