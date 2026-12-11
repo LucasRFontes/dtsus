@@ -1,0 +1,217 @@
+{
+  "collected_at_utc": "2026-12-11T20:00:42.660456+00:00",
+  "clones": {
+    "count": 13,
+    "uniques": 11,
+    "clones": [
+      {
+        "timestamp": "2026-11-26T00:00:00Z",
+        "count": 1,
+        "uniques": 1
+      },
+      {
+        "timestamp": "2026-11-27T00:00:00Z",
+        "count": 0,
+        "uniques": 0
+      },
+      {
+        "timestamp": "2026-11-28T00:00:00Z",
+        "count": 0,
+        "uniques": 0
+      },
+      {
+        "timestamp": "2026-11-29T00:00:00Z",
+        "count": 1,
+        "uniques": 1
+      },
+      {
+        "timestamp": "2026-11-30T00:00:00Z",
+        "count": 0,
+        "uniques": 0
+      },
+      {
+        "timestamp": "2026-12-01T00:00:00Z",
+        "count": 1,
+        "uniques": 1
+      },
+      {
+        "timestamp": "2026-12-02T00:00:00Z",
+        "count": 0,
+        "uniques": 0
+      },
+      {
+        "timestamp": "2026-12-03T00:00:00Z",
+        "count": 0,
+        "uniques": 0
+      },
+      {
+        "timestamp": "2026-12-04T00:00:00Z",
+        "count": 1,
+        "uniques": 1
+      },
+      {
+        "timestamp": "2026-12-05T00:00:00Z",
+        "count": 0,
+        "uniques": 0
+      },
+      {
+        "timestamp": "2026-12-06T00:00:00Z",
+        "count": 7,
+        "uniques": 6
+      },
+      {
+        "timestamp": "2026-12-07T00:00:00Z",
+        "count": 0,
+        "uniques": 0
+      },
+      {
+        "timestamp": "2026-12-08T00:00:00Z",
+        "count": 0,
+        "uniques": 0
+      },
+      {
+        "timestamp": "2026-12-09T00:00:00Z",
+        "count": 2,
+        "uniques": 1
+      }
+    ]
+  },
+  "views": {
+    "count": 18,
+    "uniques": 2,
+    "views": [
+      {
+        "timestamp": "2026-11-26T00:00:00Z",
+        "count": 0,
+        "uniques": 0
+      },
+      {
+        "timestamp": "2026-11-27T00:00:00Z",
+        "count": 3,
+        "uniques": 1
+      },
+      {
+        "timestamp": "2026-11-28T00:00:00Z",
+        "count": 0,
+        "uniques": 0
+      },
+      {
+        "timestamp": "2026-11-29T00:00:00Z",
+        "count": 0,
+        "uniques": 0
+      },
+      {
+        "timestamp": "2026-11-30T00:00:00Z",
+        "count": 0,
+        "uniques": 0
+      },
+      {
+        "timestamp": "2026-12-01T00:00:00Z",
+        "count": 3,
+        "uniques": 1
+      },
+      {
+        "timestamp": "2026-12-02T00:00:00Z",
+        "count": 0,
+        "uniques": 0
+      },
+      {
+        "timestamp": "2026-12-03T00:00:00Z",
+        "count": 9,
+        "uniques": 2
+      },
+      {
+        "timestamp": "2026-12-04T00:00:00Z",
+        "count": 3,
+        "uniques": 1
+      },
+      {
+        "timestamp": "2026-12-05T00:00:00Z",
+        "count": 0,
+        "uniques": 0
+      },
+      {
+        "timestamp": "2026-12-06T00:00:00Z",
+        "count": 0,
+        "uniques": 0
+      },
+      {
+        "timestamp": "2026-12-07T00:00:00Z",
+        "count": 0,
+        "uniques": 0
+      },
+      {
+        "timestamp": "2026-12-08T00:00:00Z",
+        "count": 0,
+        "uniques": 0
+      },
+      {
+        "timestamp": "2026-12-09T00:00:00Z",
+        "count": 0,
+        "uniques": 0
+      }
+    ]
+  },
+  "popular_paths": [
+    {
+      "path": "/LucasRFontes/dtsus",
+      "title": "Overview",
+      "count": 9,
+      "uniques": 2
+    },
+    {
+      "path": "/LucasRFontes/dtsus/graphs/traffic",
+      "title": "/graphs/traffic",
+      "count": 5,
+      "uniques": 1
+    },
+    {
+      "path": "/LucasRFontes/dtsus/pulse",
+      "title": "/pulse",
+      "count": 3,
+      "uniques": 1
+    },
+    {
+      "path": "/LucasRFontes/dtsus/branches",
+      "title": "/branches",
+      "count": 1,
+      "uniques": 1
+    }
+  ],
+  "referrers": [
+    {
+      "referrer": "github.com",
+      "count": 7,
+      "uniques": 1
+    },
+    {
+      "referrer": "linkedin.com",
+      "count": 1,
+      "uniques": 1
+    }
+  ],
+  "repository": {
+    "stargazers_count": 3,
+    "forks_count": 0,
+    "subscribers_count": 1,
+    "open_issues_count": 0
+  },
+  "releases": [
+    {
+      "tag": "v0.3.0",
+      "assets": []
+    },
+    {
+      "tag": "v0.2.0",
+      "assets": []
+    },
+    {
+      "tag": "v0.1.1",
+      "assets": []
+    },
+    {
+      "tag": "v0.1.0",
+      "assets": []
+    }
+  ]
+}
