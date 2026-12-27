@@ -74,7 +74,7 @@ dtsus_load <- function(
 
   # Validacao das pastas
   pasta.dbc <- dts_validate_path(pasta.dbc)
-  files_path <- list.files(pasta.dbc, pattern = "\\.dbc$", full.names = TRUE)
+  files_path <- list.files(pasta.dbc, pattern = "\\.dbc$", full.names = TRUE,  ignore.case = TRUE)
 
   # Filtrar arquivos locais por prefixo
   base_names <- basename(files_path)

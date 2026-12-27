@@ -841,7 +841,7 @@ test_that("dtsus_load carrega multiplos arquivos da mesma competencia", {
 
     # Simular tres arquivos da mesma competencia
     arquivos <- c(
-      "PASP2511a.dbc",
+      "PASP2511a.DBC",
       "PASP2511b.dbc",
       "PASP2511c.dbc"
     )
