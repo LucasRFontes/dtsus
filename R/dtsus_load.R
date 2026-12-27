@@ -1,4 +1,3 @@
-
 #' Loads and Processes DATASUS Microdata
 #'
 #' Reads previously downloaded DATASUS DBC files from a local directory,
@@ -45,6 +44,7 @@
 #'
 #' head(res$data)
 #' }
+
 dtsus_load <- function(
     fonte = NA,
     tipo = NA,
@@ -91,18 +91,43 @@ dtsus_load <- function(
 
   base_filtrados <- basename(filtrados)
 
-  # Mapear caminhos locais
-  files$caminho <- vapply(files$nome_arquivo, function(nome) {
+  # ======================================================
+  # AJUSTE - Mapear multiplos arquivos por competencia
+  # ======================================================
 
-    match_idx <- which(startsWith(base_filtrados, nome))
+  arquivos_locais <- data.frame(
+    caminho = filtrados,
+    nome_arquivo = vapply(base_filtrados, function(arq) {
 
-    if (length(match_idx) > 0) {
-      filtrados[match_idx[1]]
-    } else {
-      NA_character_
-    }
+      hit <- files$nome_arquivo[
+        startsWith(arq, files$nome_arquivo)
+      ]
 
-  }, character(1))
+      if (length(hit) == 0) return(NA_character_)
+
+      hit[which.max(nchar(hit))]
+
+    }, character(1)),
+    stringsAsFactors = FALSE
+  )
+
+  # Preservar a ordem original das colunas
+  nomes_colunas <- names(files)
+
+  # Incorporar todos os arquivos encontrados
+  files <- merge(
+    files,
+    arquivos_locais,
+    by = "nome_arquivo",
+    all.x = TRUE,
+    sort = FALSE
+  )
+
+  files <- files[, c(nomes_colunas, "caminho"), drop = FALSE]
+
+  # ======================================================
+  # FIM DO AJUSTE
+  # ======================================================
 
   files$existe_local <- !is.na(files$caminho)
   files$status_load <- NA_character_

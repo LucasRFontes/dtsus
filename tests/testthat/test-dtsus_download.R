@@ -821,3 +821,72 @@ test_that("Request com argumentos invalidos", {
   expect_error(dts_preparar_request("SIH", "RD", "MG", 202503, 202501))
 
 })
+
+
+test_that("dtsus_load carrega multiplos arquivos da mesma competencia", {
+
+  # Criar pasta temporaria
+  pasta_teste <- tempfile()
+  dir.create(pasta_teste)
+
+  tryCatch({
+
+    # Arquivo DBC de exemplo
+    dbc_exemplo <- system.file(
+      "files/sids.dbc",
+      package = "read.dbc"
+    )
+
+    expect_true(file.exists(dbc_exemplo))
+
+    # Simular tres arquivos da mesma competencia
+    arquivos <- c(
+      "PASP2511a.dbc",
+      "PASP2511b.dbc",
+      "PASP2511c.dbc"
+    )
+
+    expect_true(all(file.copy(
+      rep(dbc_exemplo, length(arquivos)),
+      file.path(pasta_teste, arquivos)
+    )))
+
+    # Quantidade de registros por arquivo
+    n_registros <- nrow(
+      read.dbc::read.dbc(dbc_exemplo, as.is = TRUE)
+    )
+
+    # Carregar arquivos
+    res <- dtsus_load(
+      fonte = "SIA",
+      tipo = "PA",
+      uf = "SP",
+      Data_inicio = 202511,
+      Data_fim = 202512,
+      pasta.dbc = pasta_teste
+    )
+
+    # Verificar os arquivos encontrados
+    expect_equal(sum(res$files$existe_local), 3)
+
+    expect_setequal(
+      basename(res$files$caminho[res$files$existe_local]),
+      arquivos
+    )
+
+    # Verificar quantidade total de registros
+    expect_equal(nrow(res$data), n_registros * 3)
+
+    # Verificar status dos arquivos carregados
+    expect_true(all(
+      res$files$status_load[res$files$existe_local] == "Carregado"
+    ))
+
+    # Verificar competencia sem arquivo
+    expect_equal(sum(!res$files$existe_local), 1)
+
+  }, finally = {
+    unlink(pasta_teste, recursive = TRUE)
+  })
+
+})
