@@ -32,10 +32,15 @@ dtsus_download_aux <- function(
       files$status_download[i] <- "Download realizado"
       message("[INFO] Download realizado: ", l)
     }, error = function(e) {
-      files$status_download[i] <- "Erro no download"
+      files$status_download[i] <<- "Erro no download"
       message("[ERRO] Falha no download: ", l)
       message("[ERRO] Motivo: ", conditionMessage(e))
-      temp <- NULL
+
+      if (!is.null(temp) && file.exists(temp)) {
+        unlink(temp)
+      }
+
+      temp <<- NULL
     })
 
     files$dt_hr[i] <- data_hora
@@ -86,7 +91,7 @@ dtsus_download_aux <- function(
         files$status_load[i] <- "Carregado"
         message("Arquivo lido: ", l)
       }, error = function(e) {
-        files$status_load[i] <- "Erro na leitura"
+        files$status_load[i] <<- "Erro na leitura"
         warning(sprintf(
           "[AVISO] Arquivo baixado mas nao carregado: %s",
           l

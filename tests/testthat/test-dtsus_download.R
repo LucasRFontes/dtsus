@@ -29,7 +29,7 @@ test_that("Erro Fonte invalida - mensagem completa", {
 test_that("Erro Multiplos tipos", {
   expect_error(
     dts_validate_fonte_tipo("SIA", c("PA", "APAC")),
-    "informe um tipo valido"
+    "Informe apenas um tipo"
   )
 })
 
@@ -44,6 +44,27 @@ test_that("Erro Tipo invalido", {
   )
 })
 
+test_that("Fonte com tipo unico aceita NULL", {
+  res <- dts_validate_fonte_tipo("ESUS", NULL)
+  expect_equal(res$tipo, "DCCR")
+})
+
+test_that("Fonte com tipo unico aceita vetor vazio", {
+  res <- dts_validate_fonte_tipo("ESUS", character(0))
+  expect_equal(res$tipo, "DCCR")
+})
+
+test_that("Fonte com tipo unico rejeita multiplos tipos", {
+  expect_error(
+    dts_validate_fonte_tipo("ESUS", c("DCCR", "RD")),
+    "Informe apenas um tipo"
+  )
+})
+
+test_that("Fonte com multiplos tipos rejeita tipo vazio", {
+  expect_error(dts_validate_fonte_tipo("SIH", NULL))
+  expect_error(dts_validate_fonte_tipo("SIH", character(0)))
+})
 
 # UF
 test_that('UF VALIDA',{
@@ -51,16 +72,29 @@ test_that('UF VALIDA',{
   expect_equal(res,'MG')
 })
 
-test_that('NENHUMA UF INFORAMDA = TODOS ESTADOS',{
-  expect_warning(res <- dts_validate_uf(),'UF')
-  expect_true("MG" %in% res)
-  expect_true("BR" %in% res)
+test_that('UF NAO INFORMADA',{
+  expect_error(dts_validate_uf(), "UF nao informada")
+  expect_error(dts_validate_uf(NULL), "UF nao informada")
+  expect_error(dts_validate_uf(character(0)), "UF nao informada")
 })
 
 test_that('UF DESCONHECIDA',{
   expect_error(dts_validate_uf('ZZ'))
 })
 
+test_that('UF DUPLICADA',{
+  res <- dts_validate_uf(c("MG", "mg", " SP "))
+  expect_equal(res, c("MG", "SP"))
+})
+
+test_that('UF VALIDA E INVALIDA',{
+  expect_error(dts_validate_uf(c("MG", "ZZ")))
+  expect_error(dts_validate_uf(c("MG", NA)))
+})
+
+test_that('UF BR E IG',{
+  expect_equal(dts_validate_uf(c("BR", "IG")), c("BR", "IG"))
+})
 # Data
 test_that('DATA CORRETA',{
   res<- dts_validate_data(202305,periodicidade = 'mensal')
@@ -98,6 +132,28 @@ test_that('Mes inforamdo errado',{
   expect_error(dts_validate_data('199915',periodicidade = 'mensal'))
 })
 
+test_that('DATA NAO INFORMADA OU VAZIA',{
+  expect_error(dts_validate_data(NA, "mensal"))
+  expect_error(dts_validate_data(character(0), "mensal"))
+})
+
+test_that('MULTIPLAS DATAS INFORMADAS',{
+  expect_error(dts_validate_data(c(202501,202502), "mensal"))
+  expect_error(dts_validate_data(c(2024,2025), "anual"))
+})
+
+test_that('DATA COM ESPACOS',{
+  res <- dts_validate_data(" 202501 ", "mensal")
+  expect_equal(res$ano, 2025)
+  expect_equal(res$mes, 1)
+})
+
+test_that('ANO LIMITE',{
+  expect_error(dts_validate_data(1965, "anual"))
+  expect_error(dts_validate_data(196501, "mensal"))
+  expect_equal(dts_validate_data(1966, "anual")$ano, 1966)
+})
+
 # save DBC
 test_that("pasta nao informada retorna getwd", {
 
@@ -107,7 +163,7 @@ test_that("pasta nao informada retorna getwd", {
       path = NULL,
       tipo = "DBC"
     ),
-    "Pasta para DBC nao encontrada"
+    "Pasta para DBC nao informada"
   )
 
   expect_equal(
@@ -117,23 +173,43 @@ test_that("pasta nao informada retorna getwd", {
 
 })
 
-test_that("pasta inexistente retorna getwd", {
+test_that("pasta inexistente e criada", {
 
-  expect_warning(
+  temp_dir <- tempfile("dtsus_test")
+  on.exit(unlink(temp_dir, recursive = TRUE))
+
+  expect_message(
     resultado <- dts_validate_dir(
       save = TRUE,
-      path = "NOMEPOUCOPROVAVELDEUMAPASTATER",
+      path = temp_dir,
       tipo = "DBC"
     ),
-    "Pasta para DBC nao encontrada"
+    "Pasta criada"
   )
 
-  expect_equal(
-    normalizePath(resultado, winslash = "/"),
-    normalizePath(getwd(), winslash = "/")
-  )
+  expect_true(dir.exists(temp_dir))
+  expect_equal(resultado, temp_dir)
 
 })
+
+test_that("pasta nao e criada quando save e FALSE", {
+
+  temp_dir <- tempfile("dtsus_test")
+
+  expect_null(dts_validate_dir(FALSE, temp_dir))
+  expect_false(dir.exists(temp_dir))
+
+})
+
+test_that("caminhos invalidos para salvamento", {
+
+  expect_error(dts_validate_dir(TRUE, NA))
+  expect_error(dts_validate_dir(TRUE, ""))
+  expect_error(dts_validate_dir(TRUE, character(0)))
+  expect_error(dts_validate_dir(TRUE, c("Base", "DBC")))
+
+})
+
 
 test_that("pasta existente e retornada", {
 
@@ -159,7 +235,7 @@ test_that("dts_validate_path works", {
   expect_equal(dts_validate_path(temp_dir), temp_dir)
 
   # Caso errado: NULL dá erro
-  expect_error(dts_validate_path(NULL), "nao encontrada")
+  expect_error(dts_validate_path(NULL), "Informe um caminho valido")
 
 })
 
@@ -451,7 +527,7 @@ test_that("Erro em um arquivo nao interrompe loop", {
   )
 
   expect_equal(nrow(res$files), nrow(bases))
-  expect_equal(res$files$status_download[2], "Nao Realizado")
+  expect_equal(res$files$status_download[2], "Erro no download")
   expect_equal(unique(res$files$status_download[c(1,3)]), "Download realizado")
 })
 
@@ -672,4 +748,76 @@ test_that("dtsus_load integração completa", {
 
   # Limpeza
   unlink(file.path(pasta_teste, res_download$files$arquivos[1]))
+})
+
+# Argumentos logicos
+test_that('ARGUMENTOS LOGICOS VALIDOS',{
+  expect_equal(dts_validate_logical(TRUE, "open"), TRUE)
+  expect_equal(dts_validate_logical(FALSE, "open"), FALSE)
+})
+
+test_that('ARGUMENTOS LOGICOS INVALIDOS',{
+  expect_error(dts_validate_logical("TRUE", "open"))
+  expect_error(dts_validate_logical(1, "open"))
+  expect_error(dts_validate_logical(NA, "open"))
+  expect_error(dts_validate_logical(NULL, "open"))
+  expect_error(dts_validate_logical(logical(0), "open"))
+  expect_error(dts_validate_logical(c(TRUE,FALSE), "open"))
+})
+
+test_that('MENSAGEM DE ERRO IDENTIFICA ARGUMENTO',{
+  expect_error(
+    dts_validate_logical("GALO", "save.dbc"),
+    "O argumento 'save.dbc' deve ser TRUE ou FALSE"
+  )
+})
+
+
+# Preparacao do request
+test_that("Request mensal com uma competencia", {
+
+  res <- dts_preparar_request("SIH", "RD", "MG", 202501)
+
+  expect_equal(res$fonte, "SIH")
+  expect_equal(res$tipo, "RD")
+  expect_equal(res$uf, "MG")
+  expect_equal(res$periodicidade, "mensal")
+
+  expect_equal(nrow(res$files), 1)
+  expect_equal(res$files$nome_arquivo, "RDMG2501")
+
+})
+
+test_that("Request mensal com multiplas competencias e UFs", {
+
+  res <- dts_preparar_request(
+    "SIH", "RD", c("MG","SP"), 202501, 202503
+  )
+
+  expect_equal(nrow(res$files), 6)
+
+  expect_setequal(
+    res$files$nome_arquivo,
+    c("RDMG2501","RDMG2502","RDMG2503",
+      "RDSP2501","RDSP2502","RDSP2503")
+  )
+
+})
+
+test_that("Request anual", {
+
+  res <- dts_preparar_request("SIM", "DO", "BR", 2022, 2024)
+
+  expect_equal(res$periodicidade, "anual")
+  expect_equal(nrow(res$files), 3)
+  expect_equal(res$files$sequencia_datas, c("2022","2023","2024"))
+
+})
+
+test_that("Request com argumentos invalidos", {
+
+  expect_error(dts_preparar_request("SIH", "RD", NA, 202501))
+  expect_error(dts_preparar_request("SIH", "RD", "MG", 202513))
+  expect_error(dts_preparar_request("SIH", "RD", "MG", 202503, 202501))
+
 })

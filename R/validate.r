@@ -44,6 +44,15 @@ dts_validate_fonte_tipo <- function(fonte = NA, tipo = NA){
 
   tp <- base_mappimg[[fonte]]
 
+  # Validando o argumento tipo
+  if (length(tipo) == 0) {
+    tipo <- NA_character_
+  }
+
+  if (length(tipo) != 1) {
+    stop("[ERRO] Informe apenas um tipo.", call. = FALSE)
+  }
+
   # Se so existir um tipo possivel
   if (length(tp) == 1) {
     if (!is.na(tipo) && toupper(trimws(tipo)) != tp) {
@@ -91,37 +100,37 @@ dts_validate_fonte_tipo <- function(fonte = NA, tipo = NA){
 # uf
 dts_validate_uf <- function(uf = NA){
 
-  # lista com os estados
-  ufs <- c("BR",
-           "AC","AL","AP","AM","BA","CE","DF","ES","GO","MA",
+  # Lista de UFs
+  ufs <- c("BR","AC","AL","AP","AM","BA","CE","DF","ES","GO","MA",
            "MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN",
-           "RS","RO","RR","SC","SP","SE","TO",'IG'
-  )
+           "RS","RO","RR","SC","SP","SE","TO","IG")
 
-  if(all(is.na(uf))){
-    warning("[AVISO] UF nao informada. Serao utilizadas todas as UFs (incluindo BR).", call. = FALSE)
-
-    return(ufs)}
-
-  uf <- toupper(trimws(uf))
-
-  #filtrando casos de erro
-  erro <- uf[!uf %in% ufs]
-
-  if(length(erro)>0){
-    stop(
-      sprintf(
-        "[ERRO] UF invalida(s): %s. Use siglas validas (ex: MG, SP, RJ).",
-        paste(erro, collapse = ", ")
-      ),
-      call. = FALSE
-    )
+  # Verificar argumento
+  if(length(uf) == 0 || all(is.na(uf))){
+    stop("[ERRO] UF nao informada. Use siglas validas (ex: MG, SP, RJ).",
+         call. = FALSE)
   }
+
+  # Padronizar
+  uf <- unique(toupper(trimws(uf)))
+
+  # Identificar valores invalidos
+  erro <- uf[is.na(uf) | !uf %in% ufs]
+
+  if(length(erro) > 0){
+    stop(sprintf("[ERRO] UF invalida(s): %s. Use siglas validas (ex: MG, SP, RJ).",
+                 paste(erro,collapse = ", ")),call. = FALSE)
+  }
+
   return(uf)
 }
 
 # Data
 dts_validate_data <- function(x,periodicidade) {
+
+  if(length(x) != 1 || is.na(x)){
+    stop("[ERRO] Informe uma data valida.", call. = FALSE)
+  }
 
   # Remover espacos antes/depois
   x <- as.character(x)
@@ -188,11 +197,12 @@ dts_validate_dir <- function(
     return(NULL)
   }
 
-  if (is.null(path) || !dir.exists(path)) {
+  # Caso nao seja informada uma pasta
+  if (is.null(path)) {
 
     warning(
       sprintf(
-        "[AVISO] Pasta para %s nao encontrada. Utilizando: %s",
+        "[AVISO] Pasta para %s nao informada. Utilizando: %s",
         tipo,
         normalizePath(getwd(), winslash = "/", mustWork = FALSE)
       ),
@@ -202,18 +212,48 @@ dts_validate_dir <- function(
     return(getwd())
   }
 
+  # Validando o caminho informado
+  if (!is.character(path) || length(path) != 1 ||
+      is.na(path) || trimws(path) == "") {
+
+    stop("[ERRO] Informe um caminho valido.", call. = FALSE)
+  }
+
+  # Criando a pasta caso nao exista
+  if (!dir.exists(path)) {
+
+    dir.create(path, recursive = TRUE, showWarnings = FALSE)
+
+    if (!dir.exists(path)) {
+      stop(sprintf(
+        "[ERRO] Nao foi possivel criar a pasta: %s", path
+      ), call. = FALSE)
+    }
+
+    message("[INFO] Pasta criada: ", path)
+  }
+
   return(path)
 }
+# Valida a pasta que armazena o dbc e o parquet
+dts_validate_path <- function(path) {
 
-# valida a pasta que armazena o dbc
-dts_validate_path <- function(pasta.dbc) {
+  # Validando o caminho informado
+  if (!is.character(path) || length(path) != 1 ||
+      is.na(path) || trimws(path) == "") {
 
-  # Validando a pasta que salva o  dbc
-  if (is.null(pasta.dbc) || !dir.exists(pasta.dbc)) {
-    stop(
-      "[AVISO] Pasta selecionada nao encontrada.",call. = FALSE)
+    stop("[ERRO] Informe um caminho valido.", call. = FALSE)
   }
-  return(pasta.dbc)
+
+  # Verificando se a pasta existe
+  if (!dir.exists(path)) {
+
+    stop(sprintf(
+      "[ERRO] Pasta selecionada nao encontrada: %s", path
+    ), call. = FALSE)
+  }
+
+  return(path)
 
 }
 
@@ -260,4 +300,17 @@ dts_preparar_request <- function(fonte,
     periodicidade = prdcd,
     files = files
   ))
+}
+
+# Valida argumentos logicos
+dts_validate_logical <- function(x, argumento){
+
+  if(!is.logical(x) || length(x) != 1 || is.na(x)){
+    stop(sprintf(
+      "[ERRO] O argumento '%s' deve ser TRUE ou FALSE.",
+      argumento
+    ), call. = FALSE)
+  }
+
+  invisible(x)
 }

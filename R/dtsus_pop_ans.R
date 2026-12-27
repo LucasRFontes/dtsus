@@ -25,6 +25,8 @@ dtsus_pop_ans <- function(ano_mes, uf, quiet = FALSE) {
   # ---------------------------------------------------------------------------
   # Validacao das entradas
   # ---------------------------------------------------------------------------
+  #argumentos logicos
+  dts_validate_logical(quiet, "quiet")
 
   # Data
   data_valid <- dts_validate_data(ano_mes,periodicidade = 'mensal')

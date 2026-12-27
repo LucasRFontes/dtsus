@@ -59,28 +59,22 @@ dtsus_load <- function(
 ){
 
   # Validacoes
-  font_valid <- dts_validate_fonte_tipo(fonte, tipo)
-  fonte <- font_valid$fonte
-  tipo <- font_valid$tipo
-  prdcd <- font_valid$periodicidade
+  # Validando argumentos logicos
+  dts_validate_logical(return_files, "return_files")
+  dts_validate_logical(verbose, "verbose")
 
-  uf <- dts_validate_uf(uf)
+  # Prepara o data frame com os arquivos a serem carregados
+  prep <- dts_preparar_request(fonte = fonte,
+                               tipo = tipo,
+                               uf = uf,
+                               Data_inicio = Data_inicio,
+                               Data_fim = Data_fim)
 
-  Data_inicio <- dts_validate_data(Data_inicio, periodicidade = prdcd)
+  files <- prep$files
 
-  if (is.null(Data_fim)) {
-    Data_fim <- Data_inicio
-  } else {
-    Data_fim <- dts_validate_data(Data_fim, periodicidade = prdcd)
-  }
-
-  sequencia_datas <- dts_seq_data(Data_inicio = Data_inicio, Data_fim = Data_fim)
-
+  # Validacao das pastas
   pasta.dbc <- dts_validate_path(pasta.dbc)
-
   files_path <- list.files(pasta.dbc, pattern = "\\.dbc$", full.names = TRUE)
-
-  files <- dts_files_wb(fonte, tipo, uf, sequencia_datas)
 
   # Filtrar arquivos locais por prefixo
   base_names <- basename(files_path)

@@ -76,6 +76,9 @@ dtsus_refresh <- function(
     pasta.dbc = NULL,
     apenas_verificar = FALSE){
 
+  # Validando argumentos logicos
+  dts_validate_logical(apenas_verificar, "apenas_verificar")
+
   # 1. Validar a pasta ANTES de montar o request -- evita trabalho
   # desnecessario caso o usuario decida abortar no prompt abaixo
   pasta.dbc <- dts_validate_path(pasta.dbc)
@@ -89,11 +92,7 @@ dtsus_refresh <- function(
   files <- prep$files # df com os arquivos a serem baixados
 
   # Verifica se a internet esta disponivel para realizar a atualizacao
-  if (curl::has_internet()) {
-    message("[INFO] Conexao com a internet: OK")
-  } else {
-    stop("[ERRO] Sem conexao com a internet. Verifique sua rede e tente novamente.", call. = FALSE)
-  }
+  dts_validate_internet()
 
   files <- dts_files_lnk(files)
 

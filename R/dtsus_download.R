@@ -64,33 +64,25 @@ dtsus_download <- function(
     return_files = T
 ){
 
-  # Ajustando possiveis erros de digitacao na fonte e tipo
+  # Validando argumentos logicos
+  dts_validate_logical(open, "open")
+  dts_validate_logical(save.dbc, "save.dbc")
+  dts_validate_logical(save.json, "save.json")
+  dts_validate_logical(return_files, "return_files")
 
+  # Prepara o data frame com os arquivos a serem baixados
+  prep <- dts_preparar_request(fonte = fonte,
+                               tipo = tipo,
+                               uf = uf,
+                               Data_inicio = Data_inicio,
+                               Data_fim = Data_fim)
 
-  font_valid <- dts_validate_fonte_tipo(fonte,tipo) # Valida fonte e tipo
-  fonte <- font_valid$fonte
-  tipo <- font_valid$tipo
-  prdcd <- font_valid$periodicidade
-  uf <- dts_validate_uf(uf) # valida a UF
-
-  Data_inicio <- dts_validate_data(Data_inicio,periodicidade = prdcd) # Validando se a data foi preenchida corretamente
-
-  if(!is.null(Data_fim)){
-    Data_fim <- dts_validate_data(Data_fim,periodicidade = prdcd)
-  } # Validando se a data FINAL foi preenchida corretamente
-
-  #criando a sequencia das datas para realizar o downlad
-  sequencia_datas <- dts_seq_data(Data_inicio = Data_inicio,Data_fim = Data_fim)
+  files <- prep$files
 
   # Testa a conexao com a internet
-  if(curl::has_internet() == T){
-    message("[INFO] Conexao com a internet: OK")
-  }else{
-    stop("[ERRO] Sem conexao com a internet. Verifique sua rede e tente novamente.", call. = FALSE)
-  }
+  dts_validate_internet()
 
   # gera o df com os arquivos a serem baixados
-  files <- dts_files_wb(fonte,tipo,uf,sequencia_datas)
   files <- dts_files_lnk(files)
 
   # valida a pasta DBC
