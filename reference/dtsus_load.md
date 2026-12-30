@@ -49,8 +49,8 @@ dtsus_load(
 
 - pasta.dbc:
 
-  Character. Path to the directory where the DBC files are stored.
-  Defaults to the current working directory if not provided.
+  Character. Path to the directory where the DBC files are stored. A
+  valid directory path must be provided.
 
 - filtro:
 
@@ -82,7 +82,8 @@ If `return_files = TRUE`, returns a list with:
 
   A data.frame with the loaded microdata (or NULL if none loaded).
 
-If `return_files = FALSE`, returns only the data.frame.
+If `return_files = FALSE`, returns only the data.frame (or NULL if no
+files were loaded).
 
 ## Examples
 
@@ -94,6 +95,7 @@ res <- dtsus_load(
   uf = "MG",
   Data_inicio = 201801,
   Data_fim = 201803,
+  pasta.dbc = getwd(),
   verbose = TRUE
 )
 
