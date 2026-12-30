@@ -17,7 +17,7 @@
 #'   \code{list(coluna = "COL", valor = c("X","Y"))}.
 #' @param colunas Character. Optional vector of columns to keep.
 #' @param pasta.dbc Character. Path to the directory where the DBC files
-#'   are stored. Defaults to the current working directory if not provided.
+#'   are stored. A valid directory path must be provided.
 #' @param return_files Logical. If TRUE, returns a list with file metadata
 #'   and the loaded data. If FALSE, returns only the data.frame.
 #' @param verbose Logical. If TRUE, prints progress messages during file reading.
@@ -27,8 +27,9 @@
 #'   \item{files}{A data.frame containing file names, paths, and load status.}
 #'   \item{data}{A data.frame with the loaded microdata (or NULL if none loaded).}
 #' }
-#' If \code{return_files = FALSE}, returns only the data.frame.
-#'
+#' If \code{return_files = FALSE}, returns only the data.frame
+#' (or NULL if no files were loaded).
+#' 
 #' @export
 #'
 #' @examples
@@ -39,6 +40,7 @@
 #'   uf = "MG",
 #'   Data_inicio = 201801,
 #'   Data_fim = 201803,
+#'   pasta.dbc = getwd(),
 #'   verbose = TRUE
 #' )
 #'
@@ -74,67 +76,19 @@ dtsus_load <- function(
 
   # Validacao das pastas
   pasta.dbc <- dts_validate_path(pasta.dbc)
-  files_path <- list.files(pasta.dbc, pattern = "\\.dbc$", full.names = TRUE,  ignore.case = TRUE)
-
-  # Filtrar arquivos locais por prefixo
-  base_names <- basename(files_path)
-
-  filtrados <- files_path[
-    vapply(base_names, function(f) {
-      any(startsWith(f, files$nome_arquivo))
-    }, logical(1))
-  ]
-
-  if (length(filtrados) == 0) {
-    warning("[AVISO] Nenhum arquivo correspondente encontrado na pasta.", call. = FALSE)
-  }
-
-  base_filtrados <- basename(filtrados)
-
-  # ======================================================
-  # AJUSTE - Mapear multiplos arquivos por competencia
-  # ======================================================
-
-  arquivos_locais <- data.frame(
-    caminho = filtrados,
-    nome_arquivo = vapply(base_filtrados, function(arq) {
-
-      hit <- files$nome_arquivo[
-        startsWith(arq, files$nome_arquivo)
-      ]
-
-      if (length(hit) == 0) return(NA_character_)
-
-      hit[which.max(nchar(hit))]
-
-    }, character(1)),
-    stringsAsFactors = FALSE
-  )
-
-  # Preservar a ordem original das colunas
-  nomes_colunas <- names(files)
-
-  # Incorporar todos os arquivos encontrados
-  files <- merge(
-    files,
-    arquivos_locais,
-    by = "nome_arquivo",
-    all.x = TRUE,
-    sort = FALSE
-  )
-
-  files <- files[, c(nomes_colunas, "caminho"), drop = FALSE]
-
-  # ======================================================
-  # FIM DO AJUSTE
-  # ======================================================
-
-  files$existe_local <- !is.na(files$caminho)
-  files$status_load <- NA_character_
-
+  pasta.parquet <- NULL # parquet nao e suportado ainda nessa funcao
+  
+  # Localizacao dos arquivos salvos no pc
+  files <- dts_files(files,pasta.dbc = pasta.dbc,pasta.parquet = pasta.parquet)
+  
+  # Retirando a infomracao de parqeut
+  files$caminho_parquet <- NULL
+  files$existe_parquet <- NULL
+  files$arquivo_parquet <- NULL
+  
   # Leitura
   data_list <- list()
-  idx <- which(files$existe_local)
+  idx <- which(files$existe_dbc)
 
   if (length(idx) == 0) {
     warning("[AVISO] Nenhum arquivo disponivel para leitura.", call. = FALSE)
@@ -142,7 +96,7 @@ dtsus_load <- function(
 
   for (i in idx) {
 
-    l <- files$caminho[i]
+    l <- files$caminho_dbc[i]
 
     tryCatch({
 
@@ -181,3 +135,4 @@ dtsus_load <- function(
     return(data)
   }
 }
+

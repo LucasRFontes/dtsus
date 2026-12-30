@@ -33,7 +33,7 @@ e.g. "LT", "RD".}
 (monthly) or yyyy (annual), depending on the selected dataset.}
 
 \item{pasta.dbc}{Character. Path to the directory where the DBC files
-are stored. Defaults to the current working directory if not provided.}
+are stored. A valid directory path must be provided.}
 
 \item{filtro}{List. Optional filter specification with two fields:
 \code{list(coluna = "COL", valor = c("X","Y"))}.}
@@ -51,7 +51,8 @@ If \code{return_files = TRUE}, returns a list with:
 \item{files}{A data.frame containing file names, paths, and load status.}
 \item{data}{A data.frame with the loaded microdata (or NULL if none loaded).}
 }
-If \code{return_files = FALSE}, returns only the data.frame.
+If \code{return_files = FALSE}, returns only the data.frame
+(or NULL if no files were loaded).
 }
 \description{
 Reads previously downloaded DATASUS DBC files from a local directory,
@@ -66,6 +67,7 @@ res <- dtsus_load(
   uf = "MG",
   Data_inicio = 201801,
   Data_fim = 201803,
+  pasta.dbc = getwd(),
   verbose = TRUE
 )
 

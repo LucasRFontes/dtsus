@@ -45,7 +45,6 @@ dts_seq_data <- function(Data_inicio, Data_fim){
 }
 
 # Cria o DF que gerencia os arquivos
-
 dts_files_wb <- function(fonte,tipo,uf,sequencia_datas){
 
   # Preparando lista de arquivos para download
@@ -257,3 +256,157 @@ dts_files_lnk <- function(files){
 
 }
 
+# encontra os arquivos salvos no computador 
+dts_files <- function(files, pasta.dbc = NULL, pasta.parquet = NULL){
+  
+  # Inicializa os vetores
+  files_path_dbc <- character(0)
+  files_path_parquet <- character(0)
+  
+  # Localiza os arquivos DBC
+  if (!is.null(pasta.dbc)) {
+    files_path_dbc <- list.files( 
+      pasta.dbc, pattern = "\\.dbc$", full.names = TRUE, ignore.case = TRUE
+    )
+  }
+  
+  # Localiza os arquivos Parquet
+  if (!is.null(pasta.parquet)) {
+    files_path_parquet <- list.files(
+      pasta.parquet, pattern = "\\.parquet$", full.names = TRUE, ignore.case = TRUE
+    )
+  }
+  
+  # Consolida os caminhos
+  files_path <- c(files_path_dbc, files_path_parquet)
+  
+  # ======================================================
+  # IDENTIFICACAO DOS ARQUIVOS LOCAIS
+  # ======================================================
+  
+  arquivos_locais <- data.frame(
+    caminho = files_path,
+    arquivo = basename(files_path),
+    nome_base = toupper(
+      tools::file_path_sans_ext(basename(files_path))
+    ),
+    formato = tolower(tools::file_ext(files_path)),
+    stringsAsFactors = FALSE
+  )
+  
+  # Identifica o prefixo correspondente
+  arquivos_locais$nome_arquivo <- vapply(
+    arquivos_locais$nome_base,
+    function(arq) {
+      
+      hit <- files$nome_arquivo[
+        startsWith(arq, toupper(files$nome_arquivo))
+      ]
+      
+      if (length(hit) == 0) {
+        return(NA_character_)
+      }
+      
+      # Seleciona o prefixo mais especifico
+      hit[which.max(nchar(hit))]
+    },
+    character(1)
+  )
+  
+  # Remove os arquivos que nao foram solicitados
+  arquivos_locais <- arquivos_locais[
+    !is.na(arquivos_locais$nome_arquivo), ,
+    drop = FALSE
+  ]
+  
+  # ======================================================
+  # CASO NENHUM ARQUIVO SEJA ENCONTRADO
+  # ======================================================
+  
+  if (nrow(arquivos_locais) == 0) {
+    
+    files$arquivo_dbc <- rep(NA_character_, nrow(files))
+    files$arquivo_parquet <- rep(NA_character_, nrow(files))
+    
+    files$caminho_dbc <- rep(NA_character_, nrow(files))
+    files$caminho_parquet <- rep(NA_character_, nrow(files))
+    
+    files$existe_dbc <- rep(FALSE, nrow(files))
+    files$existe_parquet <- rep(FALSE, nrow(files))
+    
+    files$status_load <- rep(NA_character_, nrow(files))
+    
+    return(files)
+  }
+  
+  # ======================================================
+  # CONSOLIDACAO DOS FORMATOS
+  # ======================================================
+  
+  arquivos_locais <- data.table::as.data.table(arquivos_locais)
+  
+  # Verifica a existencia de duplicidades
+  if (anyDuplicated(
+    arquivos_locais[, c("nome_base", "formato"), with = FALSE]
+  ) > 0) {
+    
+    stop(
+      "[ERRO] Foram encontrados arquivos locais duplicados.",
+      call. = FALSE
+    )
+  }
+  
+  # Define os formatos esperados
+  arquivos_locais$formato <- factor(
+    arquivos_locais$formato, levels = c("dbc", "parquet")
+  )
+  
+  # Consolida DBC e Parquet
+  arquivos_locais <- data.table::dcast(
+    arquivos_locais,
+    nome_arquivo + nome_base ~ formato,
+    value.var = c("arquivo", "caminho"),
+    fill = NA_character_,
+    drop = c(TRUE, FALSE)
+  )
+  
+  # ======================================================
+  # INCORPORACAO AO FILES ORIGINAL
+  # ======================================================
+  
+  files <- as.data.frame(files)
+  
+  # Preserva as colunas e a ordem original
+  nomes_colunas <- names(files)
+  files$ordem_original <- seq_len(nrow(files))
+  
+  # Incorpora todos os arquivos encontrados
+  files <- merge(
+    files,
+    as.data.frame(arquivos_locais),
+    by = "nome_arquivo",
+    all.x = TRUE,
+    sort = FALSE
+  )
+  
+  # Restaura a ordem original
+  files <- files[order(files$ordem_original, files$nome_base), ]
+  
+  # Seleciona as colunas de interesse
+  files <- files[, c(
+    nomes_colunas, "arquivo_dbc", "arquivo_parquet", "caminho_dbc", "caminho_parquet"
+  ), drop = FALSE]
+  
+  # ======================================================
+  # DISPONIBILIDADE DOS ARQUIVOS
+  # ======================================================
+  
+  files$existe_dbc <- !is.na(files$caminho_dbc)
+  files$existe_parquet <- !is.na(files$caminho_parquet)
+  
+  files$status_load <- rep(NA_character_, nrow(files))
+  
+  rownames(files) <- NULL
+  
+  return(files)
+}
